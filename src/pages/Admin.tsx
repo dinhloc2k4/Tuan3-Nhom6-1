@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { useUserStore } from "../store/userStore";
 import { useNavigate } from "react-router-dom";
-import type { Product } from "../types/product";
+import { useUserStore } from "../store/userStore";
+import type { Product, User } from "../types/product";
 
 const PRODUCT_KEY = "app_products";
+const CATEGORIES = ["Vàng", "Bạc", "Vàng trắng"];
 
+// -------------------- helper --------------------
 const loadProducts = (): Product[] => {
   try {
     const raw = localStorage.getItem(PRODUCT_KEY);
@@ -17,16 +19,19 @@ const loadProducts = (): Product[] => {
 const saveProducts = (arr: Product[]) =>
   localStorage.setItem(PRODUCT_KEY, JSON.stringify(arr));
 
-const CATEGORIES = ["Vàng", "Bạc", "Vàng trắng"];
-
 export default function Admin() {
+  const navigate = useNavigate();
   const user = useUserStore((s) => s.user);
   const users = useUserStore((s) => s.users);
-  const navigate = useNavigate();
 
+  const addUser = useUserStore((s) => s.addUser);
+  const updateUser = useUserStore((s) => s.updateUser);
+  const deleteUser = useUserStore((s) => s.deleteUser);
+
+  // -------------------- Tabs --------------------
   const [tab, setTab] = useState<"products" | "users">("products");
 
-  // Product state
+  // -------------------- Products state --------------------
   const [items, setItems] = useState<Product[]>([]);
   const [title, setTitle] = useState("");
   const [price, setPrice] = useState("");
@@ -35,6 +40,14 @@ export default function Admin() {
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [editingId, setEditingId] = useState<string | null>(null);
 
+  // -------------------- Users state --------------------
+  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [role, setRole] = useState<"admin" | "user">("user");
+  const [editingUserId, setEditingUserId] = useState<string | null>(null);
+
+  // -------------------- Load --------------------
   useEffect(() => {
     if (!user || user.role !== "admin") {
       navigate("/login");
@@ -43,6 +56,7 @@ export default function Admin() {
     setItems(loadProducts());
   }, [user, navigate]);
 
+  // -------------------- Product functions --------------------
   function resetForm() {
     setTitle("");
     setPrice("");
@@ -113,6 +127,29 @@ export default function Admin() {
     reader.readAsDataURL(file);
   };
 
+  // -------------------- User functions --------------------
+  function resetUserForm() {
+    setUsername("");
+    setEmail("");
+    setPassword("");
+    setRole("user");
+    setEditingUserId(null);
+  }
+
+  function onEditUser(u: User) {
+    setEditingUserId(u.id);
+    setUsername(u.username);
+    setEmail(u.email);
+    setPassword(u.password);
+    setRole(u.role);
+  }
+
+  function onDeleteUserHandler(id: string) {
+    if (!confirm("Xác nhận xóa tài khoản?")) return;
+    deleteUser(id);
+    if (editingUserId === id) resetUserForm();
+  }
+
   return (
     <div className="p-6 max-w-6xl mx-auto">
       <h2 className="text-2xl font-semibold mb-4 text-center">
@@ -139,7 +176,7 @@ export default function Admin() {
         </button>
       </div>
 
-      {/* PRODUCTS */}
+      {/* -------------------- PRODUCTS -------------------- */}
       {tab === "products" && (
         <div>
           <div className="bg-white p-4 rounded shadow mb-6">
@@ -258,27 +295,105 @@ export default function Admin() {
         </div>
       )}
 
-      {/* USERS */}
+      {/* -------------------- USERS -------------------- */}
       {tab === "users" && (
-        <div className="bg-white rounded shadow overflow-hidden">
-          <table className="w-full text-left">
-            <thead className="bg-gray-100">
-              <tr>
-                <th className="p-3">Tên người dùng</th>
-                <th className="p-3">Email</th>
-                <th className="p-3">Role</th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.map((u, i) => (
-                <tr key={i} className="border-b">
-                  <td className="p-3">{u.username}</td>
-                  <td className="p-3">{u.email}</td>
-                  <td className="p-3">{u.role}</td>
+        <div>
+          {/* Form */}
+          <div className="bg-white p-4 rounded shadow mb-6">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!username || !email || !password)
+                  return alert("Nhập đầy đủ thông tin");
+                if (editingUserId) {
+                  updateUser(editingUserId, {
+                    username,
+                    email,
+                    password,
+                    role,
+                  });
+                } else {
+                  addUser({ username, email, password, role });
+                }
+                resetUserForm();
+              }}
+              className="grid grid-cols-1 md:grid-cols-4 gap-3"
+            >
+              <input
+                className="border px-3 py-2 rounded col-span-2"
+                placeholder="Tên người dùng"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+              />
+              <input
+                className="border px-3 py-2 rounded"
+                placeholder="Email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+              <input
+                className="border px-3 py-2 rounded"
+                placeholder="Mật khẩu"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <select
+                className="border px-3 py-2 rounded"
+                value={role}
+                onChange={(e) => setRole(e.target.value as "admin" | "user")}
+              >
+                <option value="user">User</option>
+                <option value="admin">Admin</option>
+              </select>
+              <div className="md:col-span-4">
+                <button
+                  type="submit"
+                  className="w-full bg-green-600 text-white px-4 py-2 rounded"
+                >
+                  {editingUserId ? "Cập nhật" : "Thêm"}
+                </button>
+              </div>
+            </form>
+          </div>
+
+          {/* Table */}
+          <div className="bg-white rounded shadow overflow-hidden">
+            <table className="w-full text-left">
+              <thead className="bg-gray-100">
+                <tr>
+                  <th className="p-3">Tên người dùng</th>
+                  <th className="p-3">Email</th>
+                  <th className="p-3">Role</th>
+                  <th className="p-3">Thao tác</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {users.map((u) => (
+                  <tr key={u.id} className="border-b">
+                    <td className="p-3">{u.username}</td>
+                    <td className="p-3">{u.email}</td>
+                    <td className="p-3">{u.role}</td>
+                    <td className="p-3">
+                      <button
+                        onClick={() => onEditUser(u)}
+                        className="px-3 py-1 mr-2 bg-blue-500 text-white rounded"
+                      >
+                        Sửa
+                      </button>
+                      <button
+                        onClick={() => onDeleteUserHandler(u.id)}
+                        className="px-3 py-1 bg-red-500 text-white rounded"
+                      >
+                        Xóa
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

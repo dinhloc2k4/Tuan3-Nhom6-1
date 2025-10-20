@@ -13,7 +13,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import { useUserStore } from "./store/userStore";
 import Admin from "./pages/Admin";
-
+import ResetPassword from "./pages/ResetPassword";
 // ✅ Kiểu Props cho route bảo vệ
 interface RouteProps {
   children: React.ReactNode;
@@ -67,7 +67,7 @@ const App: React.FC = () => {
             {/* 👤 Đăng nhập / Đăng ký */}
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
-
+            <Route path="/reset-password" element={<ResetPassword />} />
             {/* 👑 Trang quản trị */}
             <Route
               path="/admin"

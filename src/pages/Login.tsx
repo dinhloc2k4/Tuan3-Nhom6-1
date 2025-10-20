@@ -78,7 +78,10 @@ const Login: React.FC = () => {
       </div>
 
       <p className="mt-4 text-center text-sm">
-        <Link to="/reset" className="text-sm text-blue-600 hover:underline">
+        <Link
+          to="/reset-password"
+          className="text-sm text-blue-600 hover:underline"
+        >
           Quên mật khẩu?
         </Link>
       </p>
